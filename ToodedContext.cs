@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 
 namespace Tooded_EFCore
 {
@@ -6,6 +7,8 @@ namespace Tooded_EFCore
     {
         public DbSet<Toode> Toodetabel { get; set; }
         public DbSet<Kategooria> Kategooriatabel { get; set; }
+
+        public DbSet<Kasutaja> Kasutajad => Set<Kasutaja>();
 
         protected override void OnConfiguring(
             DbContextOptionsBuilder optionsBuilder)
@@ -23,21 +26,9 @@ namespace Tooded_EFCore
                 .ToTable("Toodetabel");
 
             modelBuilder.Entity<Kategooria>().HasData(
-                new Kategooria
-                {
-                    Id = 1,
-                    KategooriaNimetus = "Joogid"
-                },
-                new Kategooria
-                {
-                    Id = 2,
-                    KategooriaNimetus = "Puu- ja köögiviljad"
-                },
-                new Kategooria
-                {
-                    Id = 3,
-                    KategooriaNimetus = "Maiustused"
-                }
+                new Kategooria { Id = 1, KategooriaNimetus = "Joogid" },
+                new Kategooria { Id = 2, KategooriaNimetus = "Puu- ja köögiviljad" },
+                new Kategooria { Id = 3, KategooriaNimetus = "Maiustused" }
             );
         }
     }
