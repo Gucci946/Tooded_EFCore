@@ -50,7 +50,7 @@ namespace Tooded_EFCore.Migrations.Tooded
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Kasutajad");
+                    b.ToTable("Kasutajad", (string)null);
                 });
 
             modelBuilder.Entity("Tooded_EFCore.Kategooria", b =>
@@ -63,7 +63,8 @@ namespace Tooded_EFCore.Migrations.Tooded
 
                     b.Property<string>("KategooriaNimetus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -110,13 +111,100 @@ namespace Tooded_EFCore.Migrations.Tooded
 
                     b.Property<string>("Toodenimetus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("KategooriaId");
 
+                    b.HasIndex("Toodenimetus")
+                        .IsUnique();
+
                     b.ToTable("Toodetabel", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Hind = 0.89f,
+                            KategooriaId = 1,
+                            Kogus = 30,
+                            Pilt = "",
+                            Toodenimetus = "Vesi 1,5 l"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Hind = 2.29f,
+                            KategooriaId = 1,
+                            Kogus = 18,
+                            Pilt = "",
+                            Toodenimetus = "Apelsinimahl 1 l"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Hind = 1.59f,
+                            KategooriaId = 1,
+                            Kogus = 24,
+                            Pilt = "",
+                            Toodenimetus = "Koola 0,5 l"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Hind = 1.49f,
+                            KategooriaId = 2,
+                            Kogus = 20,
+                            Pilt = "",
+                            Toodenimetus = "Õunad 1 kg"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Hind = 1.69f,
+                            KategooriaId = 2,
+                            Kogus = 15,
+                            Pilt = "",
+                            Toodenimetus = "Banaanid 1 kg"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Hind = 2.49f,
+                            KategooriaId = 2,
+                            Kogus = 12,
+                            Pilt = "",
+                            Toodenimetus = "Tomatid 1 kg"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Hind = 1.79f,
+                            KategooriaId = 3,
+                            Kogus = 25,
+                            Pilt = "",
+                            Toodenimetus = "Piimašokolaad"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Hind = 2.19f,
+                            KategooriaId = 3,
+                            Kogus = 16,
+                            Pilt = "",
+                            Toodenimetus = "Küpsised"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Hind = 1.29f,
+                            KategooriaId = 3,
+                            Kogus = 22,
+                            Pilt = "",
+                            Toodenimetus = "Kummikommid"
+                        });
                 });
 
             modelBuilder.Entity("Tooded_EFCore.Toode", b =>
@@ -124,7 +212,7 @@ namespace Tooded_EFCore.Migrations.Tooded
                     b.HasOne("Tooded_EFCore.Kategooria", "Kategooria")
                         .WithMany("Tooted")
                         .HasForeignKey("KategooriaId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Kategooria");

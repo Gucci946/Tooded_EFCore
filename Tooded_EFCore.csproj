@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -19,4 +19,10 @@
     <PackageReference Include="PdfSharpCore" Version="1.3.67" />
   </ItemGroup>
 
+
+  <ItemGroup>
+    <None Update="ProductImages\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

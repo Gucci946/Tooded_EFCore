@@ -1,5 +1,9 @@
-﻿
+
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 
 namespace Tooded_EFCore;
 
@@ -9,14 +13,11 @@ public partial class Form2 : Form
     private string? valitudPilt;
 
     private readonly DataGridView dataGridViewTooted = new();
-
     private readonly TextBox txtNimetus = new();
     private readonly TextBox txtKogus = new();
     private readonly TextBox txtHind = new();
-
     private readonly ComboBox comboKategooria = new();
     private readonly PictureBox picturePilt = new();
-
     private readonly Button btnValiPilt = new();
     private readonly Button btnLisa = new();
     private readonly Button btnUuenda = new();
@@ -27,57 +28,62 @@ public partial class Form2 : Form
     {
         InitializeComponent();
 
+        if (!AktiivneKasutaja.OnAdmin)
+        {
+            MessageBox.Show("Tootehaldus on lubatud ainult administraatorile.");
+            Load += (s, e) => Close();
+            return;
+        }
+
         LooLiides();
         LaeKategooriad();
         LaeTooted();
     }
 
-    // Создание элементов интерфейса
     private void LooLiides()
     {
         Text = "Toodete haldus";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(860, 560);
+        ClientSize = new Size(900, 570);
+        MinimumSize = new Size(850, 520);
 
-        dataGridViewTooted.SetBounds(12, 12, 600, 530);
+        dataGridViewTooted.SetBounds(12, 12, 600, 540);
+        dataGridViewTooted.Anchor =
+            AnchorStyles.Top | AnchorStyles.Bottom |
+            AnchorStyles.Left | AnchorStyles.Right;
+
         dataGridViewTooted.SelectionMode =
             DataGridViewSelectionMode.FullRowSelect;
         dataGridViewTooted.MultiSelect = false;
         dataGridViewTooted.ReadOnly = true;
         dataGridViewTooted.AllowUserToAddRows = false;
-        dataGridViewTooted.CellClick +=
-            dataGridViewTooted_CellClick;
+        dataGridViewTooted.AutoSizeColumnsMode =
+            DataGridViewAutoSizeColumnsMode.Fill;
+        dataGridViewTooted.RowHeadersVisible = false;
+        dataGridViewTooted.CellClick += dataGridViewTooted_CellClick;
 
-        txtNimetus.SetBounds(630, 12, 200, 27);
+        txtNimetus.SetBounds(635, 20, 245, 28);
         txtNimetus.PlaceholderText = "Toote nimetus";
+        txtNimetus.MaxLength = 200;
 
-        txtKogus.SetBounds(630, 50, 200, 27);
-        txtKogus.PlaceholderText = "Kogus";
+        txtKogus.SetBounds(635, 58, 245, 28);
+        txtKogus.PlaceholderText = "Kogus laos";
 
-        txtHind.SetBounds(630, 88, 200, 27);
+        txtHind.SetBounds(635, 96, 245, 28);
         txtHind.PlaceholderText = "Hind €, nt 2,50";
 
-        comboKategooria.SetBounds(630, 126, 200, 27);
-        comboKategooria.DropDownStyle =
-            ComboBoxStyle.DropDownList;
+        comboKategooria.SetBounds(635, 134, 245, 28);
+        comboKategooria.DropDownStyle = ComboBoxStyle.DropDownList;
 
-        picturePilt.SetBounds(630, 166, 150, 150);
+        picturePilt.SetBounds(680, 180, 150, 135);
         picturePilt.SizeMode = PictureBoxSizeMode.Zoom;
         picturePilt.BorderStyle = BorderStyle.FixedSingle;
 
-        SeaNupp(btnValiPilt, "Vali pilt", 326,
-            btnValiPilt_Click);
-
-        SeaNupp(btnLisa, "Lisa", 376,
-            btnLisa_Click);
-
-        SeaNupp(btnUuenda, "Uuenda", 416,
-            btnUuenda_Click);
-
-        SeaNupp(btnKustuta, "Kustuta", 456,
-            btnKustuta_Click);
-
-        SeaNupp(btnTyhjenda, "Tühjenda väljad", 506,
+        SeaNupp(btnValiPilt, "Vali pilt", 330, btnValiPilt_Click);
+        SeaNupp(btnLisa, "Lisa toode", 372, btnLisa_Click);
+        SeaNupp(btnUuenda, "Salvesta muudatused", 414, btnUuenda_Click);
+        SeaNupp(btnKustuta, "Kustuta toode", 456, btnKustuta_Click);
+        SeaNupp(btnTyhjenda, "Tühjenda väljad", 498,
             (s, e) => TyhjendaVorm());
 
         Controls.AddRange(new Control[]
@@ -97,98 +103,100 @@ public partial class Form2 : Form
     }
 
     private void SeaNupp(
-        Button nupp,
-        string tekst,
-        int y,
-        EventHandler kasitleja)
+        Button nupp, string tekst, int y, EventHandler kasitleja)
     {
         nupp.Text = tekst;
-        nupp.SetBounds(630, y, 200, 32);
+        nupp.SetBounds(635, y, 245, 34);
         nupp.Click += kasitleja;
     }
 
-    // Загрузка категорий из базы данных
     private void LaeKategooriad()
     {
-        comboKategooria.DataSource =
-            _db.Kategooriatabel
-                .OrderBy(k => k.KategooriaNimetus)
-                .ToList();
+        comboKategooria.DataSource = _db.Kategooriatabel
+            .AsNoTracking()
+            .OrderBy(k => k.KategooriaNimetus)
+            .ToList();
 
         comboKategooria.DisplayMember =
-            "KategooriaNimetus";
+            nameof(Kategooria.KategooriaNimetus);
 
-        comboKategooria.ValueMember = "Id";
+        comboKategooria.ValueMember = nameof(Kategooria.Id);
     }
 
-    // Загрузка товаров в таблицу
     private void LaeTooted()
     {
-        dataGridViewTooted.DataSource =
-            _db.Toodetabel
-                .Select(t => new
-                {
-                    t.Id,
-                    t.Toodenimetus,
-                    t.Kogus,
-                    t.Hind,
-                    t.KategooriaId,
-                    Kategooria = t.Kategooria.KategooriaNimetus,
-                    t.Pilt
-                })
-                .ToList();
+        dataGridViewTooted.DataSource = _db.Toodetabel
+            .AsNoTracking()
+            .Select(t => new
+            {
+                t.Id,
+                t.Toodenimetus,
+                t.Kogus,
+                t.Hind,
+                t.KategooriaId,
+                Kategooria = t.Kategooria.KategooriaNimetus,
+                t.Pilt
+            })
+            .OrderBy(t => t.Id)
+            .ToList();
 
-        dataGridViewTooted.Columns["KategooriaId"]!
-            .Visible = false;
+        if (dataGridViewTooted.Columns[nameof(Toode.KategooriaId)] != null)
+            dataGridViewTooted.Columns[nameof(Toode.KategooriaId)]!.Visible = false;
+
+        if (dataGridViewTooted.Columns[nameof(Toode.Pilt)] != null)
+            dataGridViewTooted.Columns[nameof(Toode.Pilt)]!.Visible = false;
     }
 
-    // Выбор фотографии
-    private void btnValiPilt_Click(
-        object? sender,
-        EventArgs e)
+    private void btnValiPilt_Click(object? sender, EventArgs e)
     {
         using var ofd = new OpenFileDialog
         {
-            Filter = "Pildid|*.jpg;*.jpeg;*.png"
+            Title = "Vali toote pilt",
+            Filter = "Pildifailid (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp",
+            CheckFileExists = true
         };
 
         if (ofd.ShowDialog() != DialogResult.OK)
             return;
 
-        valitudPilt = ofd.FileName;
-
-        using var ajutine = Image.FromFile(valitudPilt);
-
-        picturePilt.Image = new Bitmap(ajutine);
+        try
+        {
+            using var ajutine = Image.FromFile(ofd.FileName);
+            AsendaPilt(new Bitmap(ajutine));
+            valitudPilt = ofd.FileName;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Pilti ei saanud avada: " + ex.Message);
+        }
     }
 
-    // Проверка и заполнение полей товара
     private bool LoeVorm(Toode toode)
     {
         if (string.IsNullOrWhiteSpace(txtNimetus.Text))
         {
             MessageBox.Show("Sisesta toote nimetus.");
+            txtNimetus.Focus();
             return false;
         }
 
-        if (!int.TryParse(txtKogus.Text, out int kogus)
-            || kogus < 0)
+        if (!int.TryParse(txtKogus.Text.Trim(), out int kogus) || kogus < 0)
         {
-            MessageBox.Show(
-                "Kogus peab olema täisarv (0 või rohkem).");
+            MessageBox.Show("Kogus peab olema täisarv (0 või rohkem).");
+            txtKogus.Focus();
             return false;
         }
 
-        // Текущая модель Toode.cs использует float для цены
-        if (!float.TryParse(
-                txtHind.Text.Replace(',', '.'),
-                NumberStyles.Float,
+        string hinnaTekst = txtHind.Text.Trim().Replace(',', '.');
+
+        if (!decimal.TryParse(
+                hinnaTekst,
+                NumberStyles.Number,
                 CultureInfo.InvariantCulture,
-                out float hind)
-            || hind < 0)
+                out decimal hind) || hind < 0)
         {
-            MessageBox.Show(
-                "Hind peab olema arv, nt 2,50.");
+            MessageBox.Show("Hind peab olema positiivne arv, näiteks 2,50.");
+            txtHind.Focus();
             return false;
         }
 
@@ -198,77 +206,126 @@ public partial class Form2 : Form
             return false;
         }
 
-        toode.Toodenimetus = txtNimetus.Text.Trim();
+        string uusNimetus = txtNimetus.Text.Trim();
+
+        // Kontrollime, kas sama nimega toode on juba olemas.
+        // Praegust toodet ei loeta duplikaadiks selle muutmisel.
+        bool korduvToode = _db.Toodetabel
+            .AsNoTracking()
+            .Any(t =>
+                t.Id != toode.Id &&
+                t.Toodenimetus.Trim().ToUpper() == uusNimetus.ToUpper());
+
+        if (korduvToode)
+        {
+            MessageBox.Show(
+                "Sellise nimega toode on juba olemas. Palun vali teine nimetus.",
+                "Toode on juba olemas",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            txtNimetus.Focus();
+            return false;
+        }
+
+        toode.Toodenimetus = uusNimetus;
         toode.Kogus = kogus;
-        toode.Hind = hind;
+
+        // Sinu Toode klassis on Hind tüüpi float.
+        toode.Hind = (float)Math.Round(hind, 2);
+
         toode.KategooriaId = kategooriaId;
 
-        // Если выбрана новая фотография
         if (valitudPilt != null)
         {
-            toode.Pilt = Path.GetFileName(valitudPilt);
+            Kaustad.Loo();
 
-            string siht = Path.Combine(
-                Kaustad.Pildid,
-                toode.Pilt);
+            string laiend = Path.GetExtension(valitudPilt);
+            string uusFailinimi = $"{Guid.NewGuid():N}{laiend}";
+            string siht = Path.Combine(Kaustad.Pildid, uusFailinimi);
 
-            if (!string.Equals(
-                    Path.GetFullPath(valitudPilt),
-                    siht,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                File.Copy(valitudPilt, siht, true);
-            }
+            File.Copy(valitudPilt, siht, true);
+            toode.Pilt = uusFailinimi;
         }
 
         return true;
     }
 
-    // ID выбранного товара
     private int? ValitudId()
     {
         if (dataGridViewTooted.SelectedRows.Count == 0)
         {
-            MessageBox.Show("Vali tabelist toode.");
+            MessageBox.Show("Vali kõigepealt tabelist toode.");
             return null;
         }
 
-        return (int)dataGridViewTooted
-            .SelectedRows[0].Cells["Id"].Value;
+        object? väärtus = dataGridViewTooted.SelectedRows[0]
+            .Cells[nameof(Toode.Id)].Value;
+
+        return väärtus == null ? null : Convert.ToInt32(väärtus);
     }
 
-    // Очистка полей
     private void TyhjendaVorm()
     {
         txtNimetus.Clear();
         txtKogus.Clear();
         txtHind.Clear();
 
+        if (comboKategooria.Items.Count > 0)
+            comboKategooria.SelectedIndex = 0;
+
         valitudPilt = null;
-        picturePilt.Image = null;
+        AsendaPilt(null);
+        dataGridViewTooted.ClearSelection();
+        txtNimetus.Focus();
     }
 
-    // Добавление товара
-    private void btnLisa_Click(
-        object? sender,
-        EventArgs e)
+    private void AsendaPilt(Image? uusPilt)
+    {
+        Image? vana = picturePilt.Image;
+        picturePilt.Image = uusPilt;
+        vana?.Dispose();
+    }
+
+    private void btnLisa_Click(object? sender, EventArgs e)
     {
         var uus = new Toode();
 
-        if (!LoeVorm(uus))
-            return;
+        try
+        {
+            if (!LoeVorm(uus))
+                return;
 
-        _db.Toodetabel.Add(uus);
-        _db.SaveChanges();
+            _db.Toodetabel.Add(uus);
+            _db.SaveChanges();
 
-        TyhjendaVorm();
-        LaeTooted();
+            LaeTooted();
+            TyhjendaVorm();
+
+            MessageBox.Show(
+                "Toode lisati.",
+                "Valmis",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+
+            MessageBox.Show(
+                "Sellise nimega toode on juba olemas või andmeid ei saanud salvestada.",
+                "Salvestamise viga",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Toote lisamine ebaõnnestus: " + ex.Message);
+        }
     }
 
-    // Выбор товара из таблицы
     private void dataGridViewTooted_CellClick(
-        object? sender,
-        DataGridViewCellEventArgs e)
+        object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0)
             return;
@@ -276,76 +333,104 @@ public partial class Form2 : Form
         var rida = dataGridViewTooted.Rows[e.RowIndex];
 
         txtNimetus.Text =
-            rida.Cells["Toodenimetus"].Value?.ToString() ?? "";
+            rida.Cells[nameof(Toode.Toodenimetus)].Value?.ToString() ?? "";
 
         txtKogus.Text =
-            rida.Cells["Kogus"].Value?.ToString() ?? "";
+            rida.Cells[nameof(Toode.Kogus)].Value?.ToString() ?? "";
 
-        txtHind.Text =
-            rida.Cells["Hind"].Value?.ToString() ?? "";
+        txtHind.Text = Convert.ToSingle(
+            rida.Cells[nameof(Toode.Hind)].Value)
+            .ToString("0.00", CultureInfo.CurrentCulture);
 
         comboKategooria.SelectedValue =
-            rida.Cells["KategooriaId"].Value;
+            rida.Cells[nameof(Toode.KategooriaId)].Value;
 
         valitudPilt = null;
 
-        picturePilt.Image = Kaustad.LaePilt(
-            rida.Cells["Pilt"].Value?.ToString());
+        AsendaPilt(
+            Kaustad.LaePilt(
+                rida.Cells[nameof(Toode.Pilt)].Value?.ToString()));
     }
 
-    // Изменение товара
-    private void btnUuenda_Click(
-        object? sender,
-        EventArgs e)
+    private void btnUuenda_Click(object? sender, EventArgs e)
     {
         if (ValitudId() is not int id)
             return;
 
         var toode = _db.Toodetabel.Find(id);
 
-        if (toode == null || !LoeVorm(toode))
+        if (toode == null)
+        {
+            MessageBox.Show("Valitud toodet enam ei leitud.");
+            LaeTooted();
             return;
+        }
 
-        _db.SaveChanges();
+        try
+        {
+            if (!LoeVorm(toode))
+                return;
 
-        LaeTooted();
+            _db.SaveChanges();
+            LaeTooted();
+
+            MessageBox.Show("Toote andmed salvestati.");
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+
+            MessageBox.Show(
+                "Sellise nimega toode on juba olemas või andmeid ei saanud salvestada.",
+                "Salvestamise viga",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                "Muudatuste salvestamine ebaõnnestus: " + ex.Message);
+        }
     }
 
-    // Удаление товара
-    private void btnKustuta_Click(
-        object? sender,
-        EventArgs e)
+    private void btnKustuta_Click(object? sender, EventArgs e)
     {
         if (ValitudId() is not int id)
             return;
 
         if (MessageBox.Show(
-                "Kas kustutan valitud toote?",
+                "Kas soovid valitud toote kustutada?",
                 "Kinnitus",
                 MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question)
-            != DialogResult.Yes)
-        {
+                MessageBoxIcon.Question) != DialogResult.Yes)
             return;
-        }
 
         var toode = _db.Toodetabel.Find(id);
 
         if (toode == null)
             return;
 
-        _db.Toodetabel.Remove(toode);
-        _db.SaveChanges();
+        try
+        {
+            _db.Toodetabel.Remove(toode);
+            _db.SaveChanges();
 
-        TyhjendaVorm();
-        LaeTooted();
+            Ostukorv.EemaldaToode(id);
+
+            TyhjendaVorm();
+            LaeTooted();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Toote kustutamine ebaõnnestus: " + ex.Message);
+        }
     }
 
-    // Закрытие подключения к базе при закрытии формы
-    protected override void OnFormClosed(
-        FormClosedEventArgs e)
+    protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        AsendaPilt(null);
         _db.Dispose();
+
         base.OnFormClosed(e);
     }
 }

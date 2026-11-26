@@ -10,7 +10,6 @@ public class OstukorviRida
 
     public int Kogus { get; set; }
 
-    // Сумма по одной позиции корзины
     public decimal Summa =>
         decimal.Round((decimal)Toode.Hind, 2) * Kogus;
 
@@ -21,13 +20,14 @@ public class OstukorviRida
 
 public static class Ostukorv
 {
-    // Общая корзина для всего приложения
+    // Ühine ostukorv.
     public static List<OstukorviRida> Ridad { get; } = new();
 
+    // Ostukorvi kogusumma.
     public static decimal Kokku =>
         Ridad.Sum(r => r.Summa);
 
-    // Если товар уже есть, увеличиваем его количество
+    // Toote lisamine ostukorvi.
     public static void Lisa(Toode toode, int kogus)
     {
         var olemas = Ridad.FirstOrDefault(
@@ -47,6 +47,15 @@ public static class Ostukorv
         }
     }
 
-    // Полная очистка корзины
-    public static void Tyhjenda() => Ridad.Clear();
+    // Ostukorvi tühjendamine.
+    public static void Tyhjenda()
+    {
+        Ridad.Clear();
+    }
+
+    // Kustutatud toote eemaldamine ostukorvist.
+    public static void EemaldaToode(int toodeId)
+    {
+        Ridad.RemoveAll(r => r.Toode.Id == toodeId);
+    }
 }
